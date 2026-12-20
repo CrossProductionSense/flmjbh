@@ -1,0 +1,152 @@
+/* Prices and trades: a ticker's price with the periods held, buys and sells marked; a short's in a colour of its own. */
+
+.bt-root {
+  --bt-price-short: var(--bt-benchmark);
+  --bt-price-band: color-mix(in srgb, var(--bt-strategy) 14%, transparent);
+  --bt-price-band-short: color-mix(in srgb, var(--bt-price-short) 14%, transparent);
+}
+.theme-dark .bt-root {
+  --bt-price-band: color-mix(in srgb, var(--bt-strategy) 22%, transparent);
+  --bt-price-band-short: color-mix(in srgb, var(--bt-price-short) 22%, transparent);
+}
+
+.bt-price-body {
+  margin-top: 4px;
+  min-width: 0;
+}
+.bt-price-picker {
+  margin: 8px 0 4px;
+}
+.bt-price-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bt-root .bt-price-pick {
+  height: auto;
+  padding: 2px 10px;
+  box-shadow: none;
+  background: transparent;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+.bt-root .bt-price-pick:hover {
+  color: var(--text-normal);
+  background: var(--background-secondary);
+}
+.bt-root .bt-price-pick[aria-pressed='true'] {
+  color: var(--text-normal);
+  background: var(--background-secondary);
+  border-color: var(--text-normal);
+}
+.bt-root .bt-price-select {
+  max-width: 100%;
+  font-size: var(--font-ui-smaller);
+}
+.bt-price-summary {
+  margin: 8px 0 6px;
+}
+
+.bt-price-legend .bt-key[hidden] {
+  display: none;
+}
+.bt-price-sw {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+}
+.bt-price-sw-line {
+  height: 1.5px;
+  background: var(--text-muted);
+}
+.bt-price-sw-band {
+  height: 10px;
+  background: var(--bt-price-band);
+}
+.bt-price-sw-band-short {
+  height: 10px;
+  background: var(--bt-price-band-short);
+}
+.bt-price-glyph {
+  flex: none;
+  overflow: visible;
+}
+
+.bt-price-band {
+  fill: var(--bt-price-band);
+}
+.bt-price-band-short {
+  fill: var(--bt-price-band-short);
+}
+.bt-price-line {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.bt-price-ring {
+  fill: var(--background-primary);
+  stroke: var(--background-primary);
+  stroke-linejoin: round;
+}
+.bt-price-ring-buy,
+.bt-price-ring-short {
+  stroke-width: 4;
+}
+.bt-price-ring-sell,
+.bt-price-ring-cover {
+  stroke-width: 5.5;
+}
+.bt-price-buy {
+  fill: var(--bt-strategy);
+}
+.bt-price-sell {
+  fill: var(--background-primary);
+  stroke: var(--bt-strategy);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.bt-price-short {
+  fill: var(--bt-price-short);
+}
+.bt-price-cover {
+  fill: var(--background-primary);
+  stroke: var(--bt-price-short);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.bt-price-dot {
+  fill: var(--text-muted);
+}
+
+.bt-root .bt-price-tip {
+  /* A position bought in entries has a longer line than a plain buy: it wraps in a narrow chart instead of running off it. */
+  max-width: calc(100% - 4px);
+  box-sizing: border-box;
+  white-space: normal;
+}
+.bt-root .bt-price-tip.bt-tip-measure {
+  left: 0;
+}
+.bt-price-tip-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  justify-content: space-between;
+  gap: 14px;
+}
+.bt-price-tip-label {
+  color: var(--text-muted);
+}
+.bt-price-tip-value {
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bt-price-tip-sep {
+  margin: 4px 0;
+  border-top: 1px solid var(--background-modifier-border);
+}

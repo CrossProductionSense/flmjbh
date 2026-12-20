@@ -1,0 +1,517 @@
+/* Motion: one curve for things that arrive, one for things that move between two places, and four lengths of time. Motion
+   only shows a change of state or place; what the reader reads (hover read-outs) never animates. */
+body {
+  --bt-ease: cubic-bezier(0.2, 0.75, 0.2, 1);
+  --bt-ease-io: cubic-bezier(0.65, 0, 0.25, 1);
+  --bt-t-micro: 120ms;
+  --bt-t-comp: 220ms;
+  --bt-t-layout: 300ms;
+  --bt-t-arrive: 950ms;
+  /* The strategy is blue and its benchmark orange everywhere. A line or a dot is drawn in the colour itself, which has
+     3:1 or more against the page; text in that colour uses its ink, which has 4.5:1 or more on the page, on the
+     secondary background and on a 15% tint of the colour. */
+  --bt-strategy: #2a78d6;
+  --bt-benchmark: #eb6834;
+  --bt-strategy-ink: #1d5fb5;
+  --bt-benchmark-ink: #ad4318;
+  --bt-warning: #fab219;
+  --bt-critical: #d03b3b;
+  /* Colours of meaning, kept apart from the strategy's blue and the benchmark's orange; each is text-safe. */
+  --bt-good: #177a45;
+  --bt-bad: #c23636;
+  --bt-warn-dot: #f2a50c;
+  --bt-warn-ink: #8a5a00;
+  /* How much of each of the theme's code colours the rules keep, mixed with the text colour: the rest makes 4.5:1. */
+  --bt-tok-function: 50%;
+  --bt-tok-key: 55%;
+  --bt-tok-ticker: 60%;
+  --bt-tok-param: 65%;
+  --bt-tok-series: 85%;
+  --bt-tok-keyword: 82%;
+  --bt-tok-value: 85%;
+  /* A link in small text: the accent with some of the text colour. */
+  --bt-link: color-mix(in srgb, var(--text-accent) 80%, var(--text-normal));
+}
+.theme-dark {
+  --bt-strategy: #3987e5;
+  --bt-benchmark: #d95926;
+  --bt-strategy-ink: #6aa8f5;
+  --bt-benchmark-ink: #f08a5d;
+  --bt-good: #45c07a;
+  --bt-bad: #ef6b6b;
+  --bt-warn-dot: #f5b331;
+  --bt-warn-ink: #f3c467;
+  --bt-tok-function: 100%;
+  --bt-tok-key: 100%;
+  --bt-tok-ticker: 100%;
+  --bt-tok-param: 100%;
+  --bt-tok-series: 60%;
+  --bt-tok-keyword: 100%;
+  --bt-tok-value: 88%;
+}
+/* With "reduce motion" on, every change is a cut, and the one repeating motion (an order near) is a still ring (05-result.css).
+   No element has the id bt-motion, so :not(#bt-motion) matches every element; the id puts these rules above every class
+   selector, so they win over each animation and transition that the plugin and Obsidian set on these elements. */
+@media (prefers-reduced-motion: reduce) {
+  .bt-root:not(#bt-motion),
+  .bt-root *:not(#bt-motion),
+  .bt-root *:not(#bt-motion)::before,
+  .bt-root *:not(#bt-motion)::after,
+  .bt-orders *:not(#bt-motion),
+  .bt-orders *:not(#bt-motion)::before,
+  .bt-orders *:not(#bt-motion)::after,
+  .bt-help *:not(#bt-motion),
+  .bt-live-view *:not(#bt-motion) {
+    animation-duration: 1ms;
+    animation-iteration-count: 1;
+    animation-delay: 0ms;
+    transition-duration: 1ms;
+    transition-delay: 0ms;
+  }
+}
+
+/* A wavy line under words with a problem, in the colour --bt-wave: a zigzag of two gradients along the bottom, drawn as a
+   background. */
+.bt-squig,
+.bt-diag {
+  padding-bottom: 2px;
+  background-image:
+    linear-gradient(45deg, transparent 60%, var(--bt-wave) 60% 80%, transparent 80%),
+    linear-gradient(135deg, transparent 20%, var(--bt-wave) 20% 40%, transparent 40%);
+  background-position: 0 100%;
+  background-repeat: repeat-x;
+  background-size: 4px 2px;
+}
+
+/* A box that opens and closes (dom.ts reveal): the space first, then the content. */
+.bt-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--bt-t-layout) var(--bt-ease),
+    opacity var(--bt-t-comp) var(--bt-ease);
+}
+.bt-reveal > .bt-reveal-in {
+  min-height: 0;
+  overflow: hidden;
+}
+.bt-reveal.bt-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+/* A box whose height eases around a change (dom.ts easeHeight). */
+.bt-easing {
+  overflow: hidden;
+  transition: height var(--bt-t-layout) var(--bt-ease);
+}
+@keyframes bt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes bt-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes bt-breathe {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+@keyframes bt-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+/* A shape that stands for content still on its way. */
+.bt-sk {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--background-secondary) 0%, var(--background-modifier-hover) 45%, var(--background-secondary) 90%);
+  background-size: 260% 100%;
+  animation: bt-shimmer 1.3s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bt-sk {
+    animation: none;
+  }
+}
+
+.bt-root {
+  font-size: var(--font-ui-small);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  padding: 14px 16px;
+  margin: 0.5em 0;
+}
+
+.bt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.bt-title {
+  font-size: var(--font-ui-medium);
+  font-weight: var(--font-semibold);
+}
+.bt-sub,
+.bt-note {
+  color: var(--text-muted);
+}
+.bt-note {
+  margin: 8px 0;
+}
+.bt-button {
+  flex: none;
+  font-size: var(--font-ui-smaller);
+}
+
+.bt-warning {
+  margin-top: 10px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--bt-warning);
+  background: var(--background-secondary);
+}
+.bt-warning::before {
+  content: 'Note: ';
+  font-weight: var(--font-semibold);
+}
+
+/* Figure tiles, as the forward test and the sweep draw them. */
+.bt-tile {
+  background: var(--background-secondary);
+  border-radius: var(--radius-s);
+  padding: 8px 10px;
+}
+.bt-tile-label,
+.bt-tile-sub {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+.bt-tile-value {
+  font-size: 1.5em;
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.bt-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.bt-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bt-key-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.bt-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  flex: none;
+}
+.bt-swatch-strategy {
+  background: var(--bt-strategy);
+}
+.bt-swatch-benchmark {
+  background: var(--bt-benchmark);
+}
+
+.bt-chart {
+  position: relative;
+  margin-top: 6px;
+}
+/* A chart read with the arrow keys (render-chart.ts readByKeys) shows where the keyboard is. */
+.bt-chart-keys:focus-visible {
+  outline: 2px solid var(--background-modifier-border-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.bt-svg {
+  display: block;
+  touch-action: pan-y;
+}
+/* Their aria-labels are for screen readers. Obsidian would show each as a tooltip over the content, and over an svg its
+   tooltip code throws; this variable is what it checks first. */
+.bt-svg,
+.bt-status,
+.bt-scrub,
+.bt-err-src,
+.bt-tabs-main,
+.bt-tabs-more,
+.bt-range,
+.bt-params,
+.bt-debug-scroll,
+.bt-dash-table,
+.bt-csv-files,
+.bt-gallery-list,
+.bt-csv-filter,
+.bt-llm-input,
+.bt-rename-input,
+.bt-debug-picker,
+.bt-price-picker,
+.bt-chart-keys {
+  --no-tooltip: true;
+}
+.bt-grid {
+  stroke: var(--background-modifier-border);
+  stroke-width: 1;
+}
+.bt-baseline {
+  stroke: var(--text-faint);
+  stroke-width: 1;
+}
+.bt-axis {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.bt-panel-label {
+  fill: var(--text-normal);
+}
+.bt-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.bt-line-thin {
+  stroke-width: 1.5;
+}
+.bt-line-strategy {
+  stroke: var(--bt-strategy);
+}
+.bt-line-benchmark {
+  stroke: var(--bt-benchmark);
+}
+.bt-area-strategy {
+  fill: var(--bt-strategy);
+  opacity: 0.16;
+}
+.bt-cross {
+  stroke: var(--text-faint);
+  stroke-width: 1;
+  pointer-events: none;
+}
+.bt-dot {
+  stroke: var(--background-primary);
+  stroke-width: 2;
+  pointer-events: none;
+}
+.bt-dot-strategy {
+  fill: var(--bt-strategy);
+}
+.bt-dot-benchmark {
+  fill: var(--bt-benchmark);
+}
+
+.bt-tip {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-s);
+  padding: 6px 9px;
+  font-size: var(--font-ui-smaller);
+  white-space: nowrap;
+}
+.bt-tip-date {
+  font-weight: var(--font-semibold);
+  margin-bottom: 2px;
+}
+.bt-tip-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bt-tip-foot {
+  color: var(--text-muted);
+}
+
+.bt-root table.bt-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0 4px;
+  font-size: var(--font-ui-small);
+}
+.bt-root .bt-table th,
+.bt-root .bt-table td {
+  text-align: left;
+  font-size: var(--font-ui-small);
+  padding: 4px 8px;
+  border: none;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.bt-root .bt-table th {
+  color: var(--text-muted);
+  font-weight: var(--font-normal);
+}
+.bt-root .bt-table .bt-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bt-scroll {
+  max-height: 360px;
+  overflow: auto;
+}
+
+.bt-details {
+  margin-top: 8px;
+}
+.bt-details summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.bt-source {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  background: var(--background-secondary);
+  border-radius: var(--radius-s);
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.bt-error-title {
+  font-weight: var(--font-semibold);
+  padding-left: 10px;
+  border-left: 3px solid var(--bt-critical);
+}
+.bt-errors {
+  margin: 8px 0;
+  padding-left: 0;
+  list-style: none;
+}
+.bt-errors li {
+  margin: 6px 0;
+}
+.bt-error-line {
+  display: inline-block;
+  min-width: 56px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.bt-error-src {
+  display: block;
+  margin: 2px 0 0 56px;
+  width: fit-content;
+}
+
+/* The rules in the theme's code colours, each mixed with the text colour enough to read at 4.5:1. */
+.bt-tok-key {
+  color: color-mix(in srgb, var(--code-property) var(--bt-tok-key), var(--text-normal));
+}
+.bt-tok-keyword {
+  color: color-mix(in srgb, var(--code-keyword) var(--bt-tok-keyword), var(--text-normal));
+}
+.bt-tok-function {
+  color: color-mix(in srgb, var(--code-function) var(--bt-tok-function), var(--text-normal));
+}
+.bt-tok-series {
+  color: color-mix(in srgb, var(--code-tag) var(--bt-tok-series), var(--text-normal));
+}
+.bt-tok-number,
+.bt-tok-value {
+  color: color-mix(in srgb, var(--code-value) var(--bt-tok-value), var(--text-normal));
+}
+.bt-tok-param {
+  color: color-mix(in srgb, var(--code-important) var(--bt-tok-param), var(--text-normal));
+}
+.bt-tok-ticker {
+  color: color-mix(in srgb, var(--code-string) var(--bt-tok-ticker), var(--text-normal));
+}
+.bt-tok-operator {
+  color: var(--code-punctuation);
+}
+.bt-tok-comment {
+  color: color-mix(in srgb, var(--code-comment) 50%, var(--text-normal));
+  font-style: italic;
+}
+
+.bt-suggest {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.bt-suggest-label {
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-small);
+  flex: none;
+}
+.bt-suggest-detail {
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.bt-test-band {
+  fill: var(--text-faint);
+  opacity: 0.1;
+}
+.bt-split {
+  margin-top: 12px;
+}
+.bt-split-title {
+  font-weight: var(--font-semibold);
+}
+
+.bt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Keeps the label readable where it crosses a grid line. */
+.bt-test-label {
+  paint-order: stroke;
+  stroke: var(--background-primary);
+  stroke-width: 3px;
+}
+/* A table wider than a phone scrolls sideways inside its own box. */
+.bt-wide {
+  overflow-x: auto;
+}
+
+/* A result whose default settings have since changed, or whose block left a record of tries elsewhere (.bt-renamed: renamed
+   by hand, moved or copied from another note): the line and its button sit on one row, and wrap in a narrow pane. */
+.bt-defaults-changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--bt-warning);
+  background: var(--background-secondary);
+}
+.bt-defaults-changed[hidden] {
+  display: none;
+}
+.bt-defaults-changed-text {
+  flex: 1 1 14em;
+  min-width: 0;
+}
